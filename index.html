@@ -71,9 +71,37 @@ function eye(x,y,w,h,sign){
 }
 eye(233,318,47,57,-1);eye(327,308,41,55,1);c.restore();
 }
-let timer,id;
-function schedule(){clearTimeout(timer);cancelAnimationFrame(id);frame(0);if(!document.hidden&&!motion.matches)timer=setTimeout(blink,3100+Math.random()*3100)}
-function blink(){const start=performance.now();function tick(now){let d=now-start;if(d>=245){schedule();return}let t=d<92?d/92:d<122?1:(245-d)/123;frame(t*t*(3-2*t));id=requestAnimationFrame(tick)}id=requestAnimationFrame(tick)}
+const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+path.setAttribute('d','M 20 503 C 85 546 416 462 590 366 Q 663 327 667 292');
+const len=path.getTotalLength(),ink='#231f1b';
+function ship(x,y,a,z,t,dir){
+ c.save();c.translate(x,y);c.rotate(a);c.scale(z*dir,z);
+ function paint(d,col,w=0){let p=new Path2D(d);if(w){c.lineWidth=w;c.strokeStyle=col;c.stroke(p)}else{c.fillStyle=col;c.fill(p)}}
+ c.lineJoin=c.lineCap='round';
+ c.save();c.globalAlpha*=Math.min(1,Math.max(0,(x-130)/40));c.translate(-43,0);c.scale(1+.12*Math.sin(t*6),1);
+ paint('M-83 -30 Q-66 -42 -38 -26 Q-65 -34 -83 -30 M-66 -18 Q-50 -28 -29 -16 Q-47 -21 -66 -18','#1a4ba3');c.restore();
+ paint('M-51 -39L-51 -50Q-45 -52 -41 -50L-41 -38Z',ink);
+ c.save();c.translate(-46,-50);c.rotate(.06*Math.sin(t*3));
+ paint('M0 0 C-2 -17 23 -9 26 -21 C28 -34 10 -28 20 -21 Q31 -14 44 -31',ink,1.25);
+ c.translate(44,-31);c.rotate(t*.5);paint('M-7 0H7M0 -7V7M-5 -5L5 5M-5 5L5 -5',ink,1.15);c.restore();
+ let cabin='M-59 -17L-59 -37L-31 -38L-30 -12Z';paint(cabin,'#fff8e5');paint(cabin,ink,1.6);paint('M-44 -29a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',ink);
+ paint('M-9 -20L-2 -51L30 -52L26 -15Z','#0c42b2');paint('M-28 -13L-24 -34L9 -37L7 -10Z','#e83c12');paint('M12 -11L14 -31L46 -35L49 -11Z','#ffcf00');
+ paint('M-70 -21 Q33 5 81 -34 Q55 -1 25 0 L-40 0 Q-59 -4 -70 -21',ink);c.restore();
+}
+function draw(sec){
+ const t=(sec+2.65)%12;
+ const b=(sec+1.2)%6;let blink=b<.12?b/.12:b<.16?1:b<.3?(.3-b)/.14:0;
+ frame(blink*blink);
+ if(t>=11)return;
+ const s=48+(len-108)*t/11,q=path.getPointAtLength(s),p=path.getPointAtLength(s-4),r=path.getPointAtLength(s+4);
+ const a=Math.min(1,t/.24,(11-t)/.24);
+ c.save();c.globalAlpha=a*a*(3-2*a);
+ ship(q.x,q.y,Math.atan2(r.y-p.y,r.x-p.x),1,sec,1);
+ c.restore();
+}
+let start,id,last=-100;
+function tick(now){start??=now;if(now-last>31){draw((now-start)/1000);last=now} id=requestAnimationFrame(tick)}
+function schedule(){cancelAnimationFrame(id);draw(0);if(!document.hidden&&!motion.matches)id=requestAnimationFrame(tick)}
 motion.addEventListener('change',schedule);document.addEventListener('visibilitychange',schedule);logo.decode().then(schedule);
 })();
 </script></html>
