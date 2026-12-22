@@ -74,12 +74,12 @@ eye(233,318,47,57,-1);eye(327,308,41,55,1);c.restore();
 const path=document.createElementNS('http://www.w3.org/2000/svg','path');
 path.setAttribute('d','M-76 500 C-12 512 40 521 112 513 C265 496 470 435 590 366 C675 317 730 268 780 227');
 const len=path.getTotalLength(),ink='#231f1b';
-function ship(x,y,a,z,t,dir){
+function ship(x,y,a,z,t,dir,wake=false){const c=ctx;
  c.save();c.translate(x,y);c.rotate(a);c.scale(z*dir,z);
  function paint(d,col,w=0){let p=new Path2D(d);if(w){c.lineWidth=w;c.strokeStyle=col;c.stroke(p)}else{c.fillStyle=col;c.fill(p)}}
  c.lineJoin=c.lineCap='round';
- c.save();c.translate(-43,0);c.scale(1+.12*Math.sin(t*6),1);
- paint('M-83 -30 Q-66 -42 -38 -26 Q-65 -34 -83 -30 M-66 -18 Q-50 -28 -29 -16 Q-47 -21 -66 -18','#1a4ba3');c.restore();
+ if(wake){c.save();c.translate(-43,0);c.scale(1+.12*Math.sin(t*6),1);
+ paint('M-83 -30 Q-66 -42 -38 -26 Q-65 -34 -83 -30 M-66 -18 Q-50 -28 -29 -16 Q-47 -21 -66 -18','#1a4ba3');c.restore();c.restore();return;}
  paint('M-51 -39L-51 -50Q-45 -52 -41 -50L-41 -38Z',ink);
  c.save();c.translate(-46,-50);c.rotate(.06*Math.sin(t*3));
  paint('M0 0 C-2 -17 23 -9 26 -21 C28 -34 10 -28 20 -21 Q31 -14 44 -31',ink,1.25);
@@ -90,14 +90,26 @@ function ship(x,y,a,z,t,dir){
 }
 const mask=c.createLinearGradient(10,0,669,0);
 for(const [x,v] of [[0,0],[.014,.12],[.034,.5],[.055,.9],[.07,1],[.93,1],[.945,.9],[.966,.5],[.986,.12],[1,0]]) mask.addColorStop(x,'rgba(0,0,0,'+v+')');
+function smooth(v){v=Math.min(1,Math.max(0,v));return v*v*(3-2*v)}
+const layer=document.createElement('canvas');layer.width=710;layer.height=614;
+const ctx=layer.getContext('2d');
 function draw(sec){
- const t=(sec+5.2)%15;
+ const t=(sec+3.85)%15;
  const b=(sec+1.2)%5;let blink=b<.12?b/.12:b<.16?1:b<.3?(.3-b)/.14:0;
  frame(blink*blink);
- if(t>=14.7)return;
- const s=len*t/14.7,q=path.getPointAtLength(s),p=path.getPointAtLength(s-5),r=path.getPointAtLength(s+5);
- ship(q.x,q.y,Math.atan2(r.y-p.y,r.x-p.x),1,sec,1);
- c.save();c.globalCompositeOperation='destination-in';c.fillStyle=mask;c.fillRect(0,0,710,614);c.restore();
+ if(t>=14)return;
+ const s=117+(len-241)*t/13.4,q=path.getPointAtLength(s),p=path.getPointAtLength(s-6),r=path.getPointAtLength(s+6);
+ const a=Math.atan2(r.y-p.y,r.x-p.x);
+ const z=.75+.25*smooth(Math.min(t,13.4-t)/2.01);
+ const alpha=smooth(t/1.25)*smooth((13.4-t)/1.5);
+ const wake=smooth((t-.48)/1.7)*smooth((14-t)/1.3);
+ for(const wave of [false,true]){
+  let opacity=wave?wake:alpha;if(!opacity)continue;
+  ctx.clearRect(0,0,710,614);
+  ship(q.x,q.y,a,z,sec,1,wave);
+  ctx.save();ctx.globalCompositeOperation='destination-in';ctx.fillStyle=mask;ctx.fillRect(0,0,710,614);ctx.restore();
+  c.save();c.globalAlpha=opacity;c.drawImage(layer,0,0);c.restore();
+ }
 }
 let start,id,last=-100;
 function tick(now){start??=now;if(now-last>31){draw((now-start)/1000);last=now} id=requestAnimationFrame(tick)}
